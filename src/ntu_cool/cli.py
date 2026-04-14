@@ -47,9 +47,12 @@ def course(name: str, as_json: bool) -> None:
 @cli.command()
 @click.argument("name")
 @click.option("--week", default=1, type=int)
-def prep(name: str, week: int) -> None:
+@click.option("--json", "as_json", is_flag=True)
+def prep(name: str, week: int, as_json: bool) -> None:
     """Dump structured data for pre-class prep."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import prep as cmd
+
+    cmd.run(name, week, as_json)
 
 
 @cli.command()
