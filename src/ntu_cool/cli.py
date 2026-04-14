@@ -5,6 +5,7 @@ import click
 from ntu_cool import __version__
 from ntu_cool.errors import (
     NtuCoolError,
+    PermissionDeniedError,
     RateLimitError,
     SessionExpiredError,
 )
@@ -18,6 +19,13 @@ class _Group(click.Group):
         except (SessionExpiredError, NoSessionError) as exc:
             click.echo(f"Session expired: {exc}. Run: ntu-cool setup", err=True)
             sys.exit(2)
+        except PermissionDeniedError as exc:
+            click.echo(
+                f"Not authorized: {exc}. The instructor likely hides this tab "
+                "from students.",
+                err=True,
+            )
+            sys.exit(8)
         except RateLimitError as exc:
             click.echo(f"Rate limited: {exc}", err=True)
             sys.exit(6)

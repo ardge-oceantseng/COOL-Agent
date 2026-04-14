@@ -3,7 +3,15 @@ class NtuCoolError(Exception):
 
 
 class SessionExpiredError(NtuCoolError):
-    """HTTP 401 — cookie expired; user must re-run setup."""
+    """HTTP 401 and /users/self also fails — cookie expired; re-run setup."""
+
+
+class PermissionDeniedError(NtuCoolError):
+    """HTTP 401 on a specific resource while /users/self still succeeds.
+
+    Canvas uses 401 (not 403) when an instructor hides a tab such as Files
+    from students. The session is valid; the resource is just unavailable.
+    """
 
 
 class RateLimitError(NtuCoolError):

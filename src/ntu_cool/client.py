@@ -5,7 +5,11 @@ from typing import Any
 
 import requests
 
-from ntu_cool.errors import RateLimitError, SessionExpiredError
+from ntu_cool.errors import (
+    PermissionDeniedError,
+    RateLimitError,
+    SessionExpiredError,
+)
 from ntu_cool.session import Session
 
 BASE_URL = "https://cool.ntu.edu.tw/api/v1"
@@ -20,6 +24,7 @@ class CanvasClient:
     def __init__(self, session: Session, min_interval_ms: int = 200) -> None:
         self._min_interval = min_interval_ms / 1000
         self._last_call_at: float = 0.0
+        self._probing = False
         self._http = requests.Session()
         self._http.headers.update({"User-Agent": UA, "Accept": "application/json"})
         for name, value in session.cookies.items():
@@ -50,11 +55,23 @@ class CanvasClient:
             time.sleep(self._min_interval - elapsed)
         self._last_call_at = time.monotonic()
 
-    @staticmethod
-    def _handle_errors(response: requests.Response) -> None:
+    def _handle_errors(self, response: requests.Response) -> None:
         if response.status_code == 401:
-            raise SessionExpiredError("canvas session expired")
+            # Canvas returns 401 both for expired sessions and for forbidden
+            # resources (e.g. course Files tab hidden). Probe /users/self to
+            # distinguish — when probing, skip the probe to avoid recursion.
+            if self._probing or self._session_probe_failed():
+                raise SessionExpiredError("canvas session expired")
+            raise PermissionDeniedError(f"not authorized for {response.url}")
         if response.status_code == 429:
             retry_after = int(response.headers.get("Retry-After", "60"))
             raise RateLimitError(f"rate limited; retry after {retry_after}s")
         response.raise_for_status()
+
+    def _session_probe_failed(self) -> bool:
+        self._probing = True
+        try:
+            probe = self._http.get(f"{BASE_URL}/users/self", timeout=10)
+            return probe.status_code != 200
+        finally:
+            self._probing = False
