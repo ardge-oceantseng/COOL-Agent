@@ -35,7 +35,9 @@ def cli() -> None:
 @cli.command()
 def setup() -> None:
     """Capture NTU COOL session via headed browser login."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool import auth
+
+    auth.setup()
 
 
 @cli.command()
