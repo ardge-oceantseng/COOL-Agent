@@ -1,0 +1,55 @@
+import click
+
+from ntu_cool import __version__
+
+
+@click.group()
+@click.version_option(__version__)
+def cli() -> None:
+    """Query NTU COOL from the command line."""
+
+
+@cli.command()
+def setup() -> None:
+    """Capture NTU COOL session via headed browser login."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+def starred() -> None:
+    """List starred courses."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+@click.option("--days", default=3, type=int)
+def todo(days: int) -> None:
+    """List upcoming tasks for the next N days."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+@click.argument("name")
+def course(name: str) -> None:
+    """Show latest announcements and unread inbox for a course."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+@click.argument("name")
+@click.option("--week", default=1, type=int)
+def prep(name: str, week: int) -> None:
+    """Dump structured data for pre-class prep."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+def reset() -> None:
+    """Clear stored session and cache."""
+    raise click.ClickException("not implemented yet")
+
+
+@cli.command()
+def whoami() -> None:
+    """Print current logged-in user."""
+    raise click.ClickException("not implemented yet")
