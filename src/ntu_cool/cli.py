@@ -81,6 +81,16 @@ def course(name: str, as_json: bool, limit: int) -> None:
 @cli.command()
 @click.argument("name")
 @click.option("--json", "as_json", is_flag=True)
+def assignments(name: str, as_json: bool) -> None:
+    """List all assignments for a course, including drafts and past due."""
+    from ntu_cool.commands import assignments as cmd
+
+    cmd.run(name, as_json)
+
+
+@cli.command()
+@click.argument("name")
+@click.option("--json", "as_json", is_flag=True)
 def files(name: str, as_json: bool) -> None:
     """List all files uploaded to a course, most-recent first."""
     from ntu_cool.commands import files as cmd

@@ -1,76 +1,122 @@
-# ntu-cool
+# COOL Agent
 
-A Claude Code skill that queries NTU COOL (Canvas LMS) from the command line.
+> Ask Claude Code about your NTU courses, like you'd ask a friend who reads your COOL page for you.
 
-Not affiliated with National Taiwan University. Use responsibly: NTU COOL has banned accounts for abusive automation. This tool rate-limits to one request every 200ms and caches where it can.
+COOL Agent is a Claude Code skill plus a CLI (`ntu-cool`) that lets an AI agent query [NTU COOL](https://cool.ntu.edu.tw) (the Canvas-based LMS used at National Taiwan University) on your behalf. Starred courses, upcoming deadlines, course announcements, what to prep for next week — all through natural conversation in Claude Code.
 
-## Features
+*Not affiliated with National Taiwan University. Use responsibly.*
 
-- `ntu-cool starred` — list your starred courses
-- `ntu-cool todo [--days N]` — upcoming tasks across all starred courses
-- `ntu-cool course <name>` — latest announcements, unread inbox, upcoming assignments for one course (fuzzy-matched by name)
-- `ntu-cool prep <name> [--week N]` — structured data (syllabus, modules, assignments) for pre-class prep; a companion agent turns it into a summary
-- `ntu-cool setup` / `reset` / `whoami` — session management
+[繁體中文說明 →](./README.zh-TW.md)
 
-## Install
+---
 
-macOS only (first release). Requires `uv`:
+## What you can do
+
+Ask Claude things like:
+
+- *"What's due in the next three days?"*
+- *"Any new announcements for my web programming class?"*
+- *"What should I prepare before next week's logic class?"*
+- *"Have I submitted HW3 for webapp yet?"*
+
+Claude will call the `ntu-cool` CLI, parse the JSON, and answer you in plain language. You never leave your terminal.
+
+## Install (macOS)
+
+You need [uv](https://docs.astral.sh/uv/) and [Claude Code](https://docs.claude.com/claude-code). Then:
 
 ```bash
-uv tool install git+https://github.com/<your-fork>/ntu-cool-skill
+# 1. Install the CLI
+uv tool install git+https://github.com/ardge-oceantseng/COOL-Agent
 uv run playwright install chromium
+
+# 2. Install the Claude Code skill
+git clone https://github.com/ardge-oceantseng/COOL-Agent ~/.claude/skills/ntu-cool
+
+# 3. Log in once
+ntu-cool setup
 ```
 
-Install as a Claude Code skill:
+`setup` opens an isolated Chromium window for NTU SSO login. It does not touch your real Chrome profile. After login, session cookies live in macOS Keychain.
 
-```bash
-git clone https://github.com/<your-fork>/ntu-cool-skill ~/.claude/skills/ntu-cool
-```
+That's it. Open Claude Code and ask anything about your courses.
 
-## Quickstart
+## What the CLI does
 
-```bash
-ntu-cool setup          # one-time: log in via the headed browser
-ntu-cool whoami         # verify session
-ntu-cool todo --days 7  # see the week ahead
-```
+You mostly won't call these directly — Claude does. But if you want:
 
-## How auth works
+| Command | What it does |
+|---|---|
+| `ntu-cool setup` | Log in once via a headed browser, capture session cookies |
+| `ntu-cool whoami` | Verify the session is valid |
+| `ntu-cool starred` | List starred courses |
+| `ntu-cool todo [--days N]` | Upcoming tasks across starred courses (default 3 days) |
+| `ntu-cool course <name>` | Announcements, unread inbox, upcoming assignments for one course (fuzzy name match) |
+| `ntu-cool files <name>` | All files uploaded to a course, newest first |
+| `ntu-cool prep <name> [--week N]` | Structured data for pre-class prep (syllabus + modules + due assignments) |
+| `ntu-cool reset` | Clear session and cache |
 
-The first run of `ntu-cool setup` opens a Chromium window with its own isolated profile (no interference with your real Chrome). You log in through NTU ADFS SSO once; the CLI captures the Canvas session cookies into macOS Keychain. Subsequent commands hit Canvas REST API directly over HTTP — no browser, no password, no MFA dance.
+All commands take `--json` for structured output.
 
-When the session expires (Canvas default: a few weeks), any command exits with code 2 and tells you to run `ntu-cool setup` again.
+## How authentication works
 
-## Exit codes
+1. `ntu-cool setup` launches a **separate** Chromium with its own profile directory (`~/.ntu-cool/chromium/`). Your real Chrome is untouched.
+2. You log in through NTU's ADFS SSO inside that window.
+3. COOL Agent captures the Canvas session cookies via the Playwright context API.
+4. Cookies go straight into **macOS Keychain** — never stored on disk in plaintext, never logged.
+5. Subsequent commands send HTTP requests directly to `cool.ntu.edu.tw/api/v1/*` with those cookies. No browser, no password.
 
-| Code | Meaning |
-|------|---------|
-| 0 | Success |
-| 1 | Generic failure |
-| 2 | Session expired — run `ntu-cool setup` |
-| 3 | Setup cancelled |
-| 4 | Course name ambiguous |
-| 5 | Course not found |
-| 6 | Rate limited |
-| 7 | Network error |
+Canvas sessions last a few weeks. When yours expires, any command exits with code 2 and tells you to rerun `ntu-cool setup`.
 
 ## Privacy
 
-- Cookies: macOS Keychain only
-- Cache: `~/.ntu-cool/cache/` (course list, syllabus — no grades, no messages)
-- Playwright profile: `~/.ntu-cool/chromium/`
-- `ntu-cool reset` clears everything
+- **Cookies:** macOS Keychain only.
+- **Cache:** `~/.ntu-cool/cache/` — course list metadata (names, codes, teachers). No grades. No message bodies. No file contents.
+- **Never stored:** your NTU password (never requested), grades, submission contents, file downloads.
+- **Nuke:** `ntu-cool reset` deletes everything.
 
-See `docs/privacy.md` for details.
+See [docs/privacy.md](./docs/privacy.md) for full details.
 
-## Development
+## Rate limiting — please don't get your account banned
 
-```bash
-uv sync --all-extras
-uv run pytest -v
-uv run ruff check src tests
-```
+NTU COOL has [suspended accounts for abusive automation](https://www.threads.com/@ad.gdk.h/post/C8UGClDv8zq). COOL Agent is conservative by default:
+
+- Minimum 200 ms between requests
+- Browser-like `User-Agent`
+- 24 h cache for your starred course list
+- 1 h cache for syllabus content
+- **No** write operations (submit, upload, delete) in v1 by design
+
+Do not wrap this tool in a polling loop. Do not parallelize it across courses. Both habits have burned students before.
+
+## Exit codes
+
+| Code | Meaning | What to do |
+|------|---------|------------|
+| 0 | Success | — |
+| 1 | Generic failure | Read stderr |
+| 2 | Session expired | Run `ntu-cool setup` |
+| 3 | Setup cancelled | — |
+| 4 | Course name ambiguous | Pick from the candidate list |
+| 5 | Course not found | Check spelling or use exact course code |
+| 6 | Rate limited | Wait, then retry |
+| 7 | Network error | Check connection |
+| 8 | Permission denied on resource | The instructor hid this tab from students; not a bug |
+
+## Contributing
+
+Issues and PRs welcome. See [docs/contributing.md](./docs/contributing.md) for dev setup and test instructions.
+
+The v1 roadmap keeps things minimal. Ideas welcomed for v1.1:
+- Linux / Windows keyring backends
+- `ntu-cool watch` integration with Claude Code's `schedule` skill
+- Per-course Files support for courses that have the tab enabled (already works — this is about making it visible to the agent)
+- Submission workflows (cautiously)
 
 ## License
 
-MIT
+[MIT](./LICENSE)
+
+---
+
+Built because remembering which DDL is in 18 hours is a solved problem, and because six tabs in one Chrome window is too many.
