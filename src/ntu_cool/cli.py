@@ -16,9 +16,12 @@ def setup() -> None:
 
 
 @cli.command()
-def starred() -> None:
+@click.option("--json", "as_json", is_flag=True)
+def starred(as_json: bool) -> None:
     """List starred courses."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import starred as cmd
+
+    cmd.run(as_json)
 
 
 @cli.command()
