@@ -7,6 +7,7 @@ from typing import Any
 import click
 
 from ntu_cool.client import CanvasClient
+from ntu_cool.commands._common import load_starred
 from ntu_cool.session import SessionStore
 
 
@@ -63,7 +64,7 @@ def _from_assignment(a: dict[str, Any], course: dict[str, Any]) -> dict[str, Any
 
 def run(days: int, as_json: bool) -> None:
     client = CanvasClient(SessionStore().load())
-    courses = client.get("/users/self/favorites/courses")
+    courses = load_starred(client)
     course_index = {c["id"]: c for c in courses}
 
     cutoff = datetime.now(timezone.utc) + timedelta(days=days)

@@ -8,6 +8,7 @@ import click
 from markdownify import markdownify
 
 from ntu_cool.client import CanvasClient
+from ntu_cool.commands._common import load_starred
 from ntu_cool.errors import CourseAmbiguousError, CourseNotFoundError
 from ntu_cool.matcher import match_course
 from ntu_cool.session import SessionStore
@@ -30,7 +31,7 @@ def _in_window(iso: str | None, start: datetime, end: datetime) -> bool:
 
 def run(name: str, week: int, as_json: bool) -> None:
     client = CanvasClient(SessionStore().load())
-    courses = client.get("/users/self/favorites/courses")
+    courses = load_starred(client)
 
     try:
         matched = match_course(name, courses)
