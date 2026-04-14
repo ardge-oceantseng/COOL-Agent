@@ -62,11 +62,12 @@ def todo(days: int, as_json: bool) -> None:
 @cli.command()
 @click.argument("name")
 @click.option("--json", "as_json", is_flag=True)
-def course(name: str, as_json: bool) -> None:
+@click.option("--limit", default=5, type=int, help="Number of recent announcements to fetch.")
+def course(name: str, as_json: bool, limit: int) -> None:
     """Show latest announcements and unread inbox for a course."""
     from ntu_cool.commands import course as cmd
 
-    cmd.run(name, as_json)
+    cmd.run(name, as_json, limit=limit)
 
 
 @cli.command()

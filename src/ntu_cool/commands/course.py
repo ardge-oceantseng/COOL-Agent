@@ -27,7 +27,7 @@ def _unread_for_course(conversations: list[dict[str, Any]], course_id: int) -> i
     return sum(1 for c in conversations if token in (c.get("context_code") or ""))
 
 
-def run(name: str, as_json: bool) -> None:
+def run(name: str, as_json: bool, limit: int = 5) -> None:
     client = CanvasClient(SessionStore().load())
     courses = load_starred(client)
 
@@ -46,7 +46,7 @@ def run(name: str, as_json: bool) -> None:
         _announcement(a)
         for a in client.get(
             f"/courses/{course_id}/discussion_topics",
-            params={"only_announcements": "true", "per_page": 5},
+            params={"only_announcements": "true", "per_page": limit},
         )
     ]
     conversations = client.get("/conversations", params={"scope": "unread"})
