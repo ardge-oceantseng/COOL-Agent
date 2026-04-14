@@ -36,9 +36,12 @@ def todo(days: int, as_json: bool) -> None:
 
 @cli.command()
 @click.argument("name")
-def course(name: str) -> None:
+@click.option("--json", "as_json", is_flag=True)
+def course(name: str, as_json: bool) -> None:
     """Show latest announcements and unread inbox for a course."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import course as cmd
+
+    cmd.run(name, as_json)
 
 
 @cli.command()
