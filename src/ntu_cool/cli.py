@@ -1,9 +1,32 @@
+import sys
+
 import click
 
 from ntu_cool import __version__
+from ntu_cool.errors import (
+    NtuCoolError,
+    RateLimitError,
+    SessionExpiredError,
+)
+from ntu_cool.session import NoSessionError
 
 
-@click.group()
+class _Group(click.Group):
+    def invoke(self, ctx: click.Context):
+        try:
+            return super().invoke(ctx)
+        except (SessionExpiredError, NoSessionError) as exc:
+            click.echo(f"Session expired: {exc}. Run: ntu-cool setup", err=True)
+            sys.exit(2)
+        except RateLimitError as exc:
+            click.echo(f"Rate limited: {exc}", err=True)
+            sys.exit(6)
+        except NtuCoolError as exc:
+            click.echo(f"Error: {exc}", err=True)
+            sys.exit(1)
+
+
+@click.group(cls=_Group)
 @click.version_option(__version__)
 def cli() -> None:
     """Query NTU COOL from the command line."""
