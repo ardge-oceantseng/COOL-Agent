@@ -26,9 +26,12 @@ def starred(as_json: bool) -> None:
 
 @cli.command()
 @click.option("--days", default=3, type=int)
-def todo(days: int) -> None:
+@click.option("--json", "as_json", is_flag=True)
+def todo(days: int, as_json: bool) -> None:
     """List upcoming tasks for the next N days."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import todo as cmd
+
+    cmd.run(days, as_json)
 
 
 @cli.command()
