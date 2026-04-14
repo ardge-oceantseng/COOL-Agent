@@ -58,10 +58,14 @@ def prep(name: str, week: int, as_json: bool) -> None:
 @cli.command()
 def reset() -> None:
     """Clear stored session and cache."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import admin
+
+    admin.reset()
 
 
 @cli.command()
 def whoami() -> None:
     """Print current logged-in user."""
-    raise click.ClickException("not implemented yet")
+    from ntu_cool.commands import admin
+
+    admin.whoami()
